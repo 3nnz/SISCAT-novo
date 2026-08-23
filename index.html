@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SISCAT // Controle de Estoque e Cautela</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0d14;
+  --surface:#12161f;
+  --surface-2:#181d29;
+  --surface-3:#1f2531;
+  --border:#262d3d;
+  --border-soft:#1c2230;
+  --text:#e8ecf4;
+  --text-dim:#8891a3;
+  --text-faint:#576078;
+  --blue:#3b7bf6;
+  --blue-dim:#2a5bc4;
+  --blue-glow:rgba(59,123,246,.18);
+  --red:#ef4a52;
+  --red-dim:#c5343c;
+  --red-glow:rgba(239,74,82,.18);
+  --amber:#e8a13d;
+  --radius:10px;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;}
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  font-size:14px;
+  -webkit-font-smoothing:antialiased;
+  background-image:
+    radial-gradient(circle at 15% 0%, rgba(59,123,246,.06), transparent 40%),
+    radial-gradient(circle at 100% 30%, rgba(239,74,82,.05), transparent 45%);
+  background-attachment:fixed;
+}
+.mono{font-family:'JetBrains Mono',monospace;}
+.disp{font-family:'Space Grotesk',sans-serif;}
+
+/* ---------- layout ---------- */
+.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh;}
+.sidebar{
+  background:linear-gradient(180deg,var(--surface) 0%, #0d1119 100%);
+  border-right:1px solid var(--border-soft);
+  padding:22px 14px;
+  display:flex;flex-direction:column;gap:26px;
+  position:sticky;top:0;height:100vh;
+}
+.brand{padding:0 8px;}
+.brand .mark{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:16px;letter-spacing:.5px;
+}
+.brand .mark .dot{width:9px;height:9px;border-radius:2px;background:var(--blue);box-shadow:0 0 12px var(--blue-glow);}
+.brand .mark .dot.r{background:var(--red);box-shadow:0 0 12px var(--red-glow);margin-left:-4px;}
+.brand small{display:block;color:var(--text-faint);font-size:10.5px;letter-spacing:1.5px;margin-top:4px;text-transform:uppercase;}
+
+nav{display:flex;flex-direction:column;gap:2px;flex:1;}
+.nav-label{font-size:10px;letter-spacing:1.5px;color:var(--text-faint);text-transform:uppercase;margin:14px 10px 6px;}
+.nav-btn{
+  display:flex;align-items:center;gap:10px;
+  padding:9px 10px;border-radius:8px;border:none;background:transparent;color:var(--text-dim);
+  font-family:'Inter',sans-serif;font-size:13.5px;font-weight:500;cursor:pointer;text-align:left;width:100%;
+  transition:background .15s,color .15s;
+}
+.nav-btn:hover{background:var(--surface-2);color:var(--text);}
+.nav-btn.active{background:var(--surface-3);color:var(--text);box-shadow:inset 2px 0 0 var(--blue);}
+.nav-btn .ic{width:16px;text-align:center;font-size:14px;opacity:.85;}
+.nav-btn.active .ic{opacity:1;}
+.nav-btn[data-accent="red"].active{box-shadow:inset 2px 0 0 var(--red);}
+
+.sidebar-foot{border-top:1px solid var(--border-soft);padding-top:14px;color:var(--text-faint);font-size:11px;line-height:1.5;}
+
+main{padding:28px 34px 60px;max-width:1180px;}
+.page-head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px;gap:20px;flex-wrap:wrap;}
+.page-head h1{font-family:'Space Grotesk',sans-serif;font-size:22px;font-weight:600;letter-spacing:.2px;}
+.page-head p{color:var(--text-dim);font-size:13px;margin-top:4px;}
+
+/* ---------- cards / stats ---------- */
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px;}
+.stat{
+  background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius);
+  padding:16px 18px;position:relative;overflow:hidden;
+}
+.stat::before{content:"";position:absolute;top:0;left:0;width:100%;height:2px;background:var(--accent,var(--blue));}
+.stat .label{font-size:11px;color:var(--text-faint);text-transform:uppercase;letter-spacing:1px;}
+.stat .value{font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;margin-top:8px;}
+.stat .sub{font-size:11.5px;color:var(--text-dim);margin-top:4px;}
+
+.panel{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--radius);margin-bottom:20px;overflow:hidden;}
+.panel-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--border-soft);}
+.panel-head h2{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600;}
+.panel-body{padding:20px;}
+
+/* ---------- forms ---------- */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;}
+.field{display:flex;flex-direction:column;gap:6px;}
+.field label{font-size:11.5px;color:var(--text-dim);font-weight:500;}
+.field input,.field select,.field textarea{
+  background:var(--surface-2);border:1px solid var(--border);border-radius:7px;color:var(--text);
+  padding:9px 10px;font-family:'Inter',sans-serif;font-size:13.5px;outline:none;transition:border-color .15s,box-shadow .15s;
+}
+.field textarea{resize:vertical;min-height:60px;}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-glow);}
+.field input::placeholder{color:var(--text-faint);}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  padding:9px 16px;border-radius:8px;border:1px solid transparent;font-size:13px;font-weight:600;
+  cursor:pointer;font-family:'Inter',sans-serif;transition:filter .15s,transform .1s;white-space:nowrap;
+}
+.btn:active{transform:scale(.98);}
+.btn-blue{background:var(--blue);color:#fff;box-shadow:0 4px 14px var(--blue-glow);}
+.btn-blue:hover{filter:brightness(1.1);}
+.btn-red{background:var(--red);color:#fff;box-shadow:0 4px 14px var(--red-glow);}
+.btn-red:hover{filter:brightness(1.1);}
+.btn-ghost{background:transparent;border-color:var(--border);color:var(--text-dim);}
+.btn-ghost:hover{color:var(--text);border-color:var(--text-faint);}
+.btn-sm{padding:6px 11px;font-size:12px;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+
+/* ---------- table ---------- */
+table{width:100%;border-collapse:collapse;}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.8px;color:var(--text-faint);
+   padding:10px 20px;border-bottom:1px solid var(--border-soft);font-weight:600;}
+td{padding:12px 20px;border-bottom:1px solid var(--border-soft);font-size:13.3px;}
+tbody tr:hover{background:var(--surface-2);}
+tbody tr:last-child td{border-bottom:none;}
+.empty-row td{text-align:center;color:var(--text-faint);padding:34px 20px;font-size:13px;}
+
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:.3px;}
+.pill-blue{background:rgba(59,123,246,.14);color:#7aa4f9;}
+.pill-red{background:rgba(239,74,82,.14);color:#f28e92;}
+.pill-amber{background:rgba(232,161,61,.14);color:#f0bd6e;}
+.pill-gray{background:rgba(255,255,255,.06);color:var(--text-dim);}
+.qty-low{color:var(--red);font-weight:700;}
+.qty-ok{color:var(--text);}
+
+/* ---------- tabs (segmented) ---------- */
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;padding:3px;gap:2px;}
+.seg button{background:transparent;border:none;color:var(--text-dim);padding:7px 14px;border-radius:6px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;}
+.seg button.on{background:var(--surface-3);color:var(--text);}
+
+/* ---------- modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(5,7,12,.72);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;}
+.overlay.show{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:12px;max-width:560px;width:100%;max-height:88vh;overflow:auto;}
+.modal-head{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;border-bottom:1px solid var(--border-soft);}
+.modal-head h3{font-family:'Space Grotesk',sans-serif;font-size:16px;}
+.modal-close{background:transparent;border:none;color:var(--text-dim);font-size:20px;cursor:pointer;line-height:1;padding:4px;}
+.modal-body{padding:22px;}
+.modal-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 22px;border-top:1px solid var(--border-soft);}
+
+.toast{position:fixed;bottom:24px;right:24px;background:var(--surface-3);border:1px solid var(--border);border-left:3px solid var(--blue);
+  padding:12px 18px;border-radius:8px;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:80;opacity:0;transform:translateY(8px);transition:.25s;}
+.toast.show{opacity:1;transform:translateY(0);}
+.toast.err{border-left-color:var(--red);}
+
+/* ---------- termo (documento) ---------- */
+#termo-print{display:none;}
+.termo{
+  background:#f4f2ec;color:#1a1a1a;padding:44px 46px;font-family:'Inter',sans-serif;
+  border-radius:8px;position:relative;overflow:hidden;
+}
+.termo::before{content:"CAUTELA";position:absolute;top:38%;left:50%;transform:translate(-50%,-50%) rotate(-18deg);
+  font-family:'Space Grotesk',sans-serif;font-size:90px;font-weight:700;color:rgba(0,0,0,.035);letter-spacing:8px;pointer-events:none;}
+.termo-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #1a1a1a;padding-bottom:14px;margin-bottom:18px;}
+.termo-head .org{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;letter-spacing:.5px;}
+.termo-head .org span{color:var(--blue-dim);}
+.termo-head .doc-no{text-align:right;font-family:'JetBrains Mono',monospace;font-size:11px;color:#555;}
+.termo-title{text-align:center;font-family:'Space Grotesk',sans-serif;font-size:19px;font-weight:700;letter-spacing:2px;margin:6px 0 22px;}
+.termo-sec{margin-bottom:16px;}
+.termo-sec .sec-label{font-size:9.5px;letter-spacing:1.5px;color:#666;text-transform:uppercase;font-weight:700;margin-bottom:6px;border-bottom:1px solid #ccc;padding-bottom:3px;}
+.termo-row{display:flex;flex-wrap:wrap;gap:6px 28px;font-size:12.5px;}
+.termo-row div{min-width:150px;}
+.termo-row b{display:block;font-size:9.5px;color:#777;text-transform:uppercase;letter-spacing:.5px;font-weight:600;}
+.termo-clause{font-size:11.8px;line-height:1.7;color:#2a2a2a;text-align:justify;margin-top:4px;}
+.sign-area{display:flex;justify-content:space-around;margin-top:52px;gap:30px;}
+.sign-box{text-align:center;flex:1;}
+.sign-line{border-top:1px solid #333;padding-top:6px;margin-top:46px;}
+.sign-line .who{font-size:12px;font-weight:700;}
+.sign-line .role{font-size:10px;color:#666;margin-top:2px;}
+.termo-foot{margin-top:34px;font-size:9.5px;color:#888;text-align:center;border-top:1px solid #ddd;padding-top:10px;}
+
+@media print{
+  body *{visibility:hidden;}
+  #termo-print, #termo-print *{visibility:visible;}
+  #termo-print{display:block;position:absolute;top:0;left:0;width:100%;}
+  .termo{border-radius:0;box-shadow:none;}
+}
+
+::-webkit-scrollbar{width:9px;height:9px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--surface-3);border-radius:5px;}
+
+@media (max-width:880px){
+  .app{grid-template-columns:1fr;}
+  .sidebar{position:relative;height:auto;flex-direction:row;align-items:center;overflow-x:auto;}
+  nav{flex-direction:row;}
+  .nav-label{display:none;}
+  .sidebar-foot{display:none;}
+  main{padding:20px;}
+  .stat-grid{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark"><span class="dot"></span><span class="dot r"></span>SISCAT</div>
+      <small>Estoque &amp; Cautela</small>
+    </div>
+    <nav>
+      <div class="nav-label">Geral</div>
+      <button class="nav-btn active" data-page="dashboard"><span class="ic">◆</span>Painel</button>
+      <button class="nav-btn" data-page="estoque"><span class="ic">▤</span>Estoque</button>
+      <button class="nav-btn" data-page="movimentacao"><span class="ic">⇄</span>Entrada / Saída</button>
+      <div class="nav-label">Cautela</div>
+      <button class="nav-btn" data-page="cautela" data-accent="red"><span class="ic">⇥</span>Cautelar item</button>
+      <button class="nav-btn" data-page="descautela" data-accent="red"><span class="ic">⇤</span>Descautelar</button>
+      <div class="nav-label">Registros</div>
+      <button class="nav-btn" data-page="historico"><span class="ic">≡</span>Histórico</button>
+    </nav>
+    <div class="sidebar-foot">
+      Dados salvos automaticamente<br>neste dispositivo.
+    </div>
+  </aside>
+
+  <main id="main"></main>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal-content"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div id="termo-print"></div>
+
+<script>
+/* ==================== ESTADO / PERSISTÊNCIA ==================== */
+let DATA = { materials: [], movimentacoes: [], cautelas: [], seq: { mov:0, cau:0, mat:0 } };
+let ready = false;
+
+async function loadData(){
+  try{
+    const r = await fetch('/api/estado');
+    const json = await r.json();
+    if(json && json.dados) DATA = json.dados;
+  }catch(e){ /* sem dados ainda, ou servidor indisponível */ }
+  ready = true;
+  render();
+}
+async function saveData(evento){
+  try{
+    const r = await fetch('/api/estado', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ dados: DATA, evento })
+    });
+    if(!r.ok) throw new Error('resposta não-ok do servidor');
+  }catch(e){ showToast('Falha ao salvar no banco de dados.', true); }
+}
+
+function uid(prefix){ return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function fmtDate(iso){
+  if(!iso) return '—';
+  const d = new Date(iso);
+  return d.toLocaleDateString('pt-BR') + ' ' + d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+}
+function todayISO(){ return new Date().toISOString(); }
+
+function showToast(msg, isErr){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (isErr ? ' err' : '');
+  setTimeout(()=> t.className = 'toast', 2600);
+}
+
+/* ==================== NAVEGAÇÃO ==================== */
+let currentPage = 'dashboard';
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    currentPage = btn.dataset.page;
+    render();
+  });
+});
+
+function render(){
+  if(!ready) { document.getElementById('main').innerHTML = ''; return; }
+  const pages = { dashboard, estoque, movimentacao, cautela, descautela, historico };
+  document.getElementById('main').innerHTML = pages[currentPage]();
+  wirePage(currentPage);
+}
+
+/* ==================== HELPERS DE DOMÍNIO ==================== */
+function materialById(id){ return DATA.materials.find(m=>m.id===id); }
+function cautelasAtivas(){ return DATA.cautelas.filter(c=>c.status==='ativa'); }
+function estoqueBaixo(m){ return m.quantidade <= m.quantidadeMinima; }
+
+/* ==================== PÁGINA: DASHBOARD ==================== */
+function dashboard(){
+  const totalItens = DATA.materials.reduce((s,m)=>s+m.quantidade,0);
+  const baixos = DATA.materials.filter(estoqueBaixo).length;
+  const ativas = cautelasAtivas().length;
+  const movs = DATA.movimentacoes.slice(-6).reverse();
+
+  return `
+    <div class="page-head">
+      <div><h1>Painel geral</h1><p>Visão rápida do estoque e das cautelas em andamento.</p></div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat" style="--accent:var(--blue)">
+        <div class="label">Materiais cadastrados</div>
+        <div class="value">${DATA.materials.length}</div>
+        <div class="sub">${totalItens} unidades em estoque</div>
+      </div>
+      <div class="stat" style="--accent:var(--amber)">
+        <div class="label">Estoque baixo</div>
+        <div class="value">${baixos}</div>
+        <div class="sub">itens abaixo do mínimo</div>
+      </div>
+      <div class="stat" style="--accent:var(--red)">
+        <div class="label">Cautelas ativas</div>
+        <div class="value">${ativas}</div>
+        <div class="sub">itens fora do estoque</div>
+      </div>
+      <div class="stat" style="--accent:var(--blue)">
+        <div class="label">Movimentações</div>
+        <div class="value">${DATA.movimentacoes.length}</div>
+        <div class="sub">registradas no total</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Últimas movimentações</h2></div>
+      <table>
+        <thead><tr><th>Data</th><th>Material</th><th>Tipo</th><th>Qtd.</th><th>Responsável</th></tr></thead>
+        <tbody>
+          ${movs.length ? movs.map(mv=>{
+            const m = materialById(mv.materialId);
+            return `<tr>
+              <td class="mono" style="color:var(--text-dim)">${fmtDate(mv.data)}</td>
+              <td>${m ? m.nome : '—'}</td>
+              <td>${mv.tipo==='entrada' ? '<span class="pill pill-blue">Entrada</span>' : '<span class="pill pill-red">Saída</span>'}</td>
+              <td class="mono">${mv.quantidade}</td>
+              <td>${mv.responsavel || '—'}</td>
+            </tr>`;
+          }).join('') : `<tr class="empty-row"><td colspan="5">Nenhuma movimentação registrada ainda.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Itens cautelados no momento</h2></div>
+      <table>
+        <thead><tr><th>Documento</th><th>Material</th><th>Qtd.</th><th>Portador</th><th>Desde</th></tr></thead>
+        <tbody>
+          ${ativas ? cautelasAtivas().slice(0,6).map(c=>{
+            const m = materialById(c.materialId);
+            return `<tr>
+              <td class="mono">${c.numero}</td>
+              <td>${m ? m.nome : '—'}</td>
+              <td class="mono">${c.quantidade}</td>
+              <td>${c.nome}</td>
+              <td class="mono" style="color:var(--text-dim)">${fmtDate(c.dataCautela)}</td>
+            </tr>`;
+          }).join('') : `<tr class="empty-row"><td colspan="5">Nenhum item cautelado no momento.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ==================== PÁGINA: ESTOQUE ==================== */
+function estoque(){
+  return `
+    <div class="page-head">
+      <div><h1>Estoque de materiais</h1><p>Cadastre itens e acompanhe as quantidades disponíveis.</p></div>
+      <button class="btn btn-blue" id="btn-novo-material">+ Novo material</button>
+    </div>
+
+    <div class="panel">
+      <table>
+        <thead><tr><th>Material</th><th>Categoria</th><th>Disponível</th><th>Cautelado</th><th>Mínimo</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+          ${DATA.materials.length ? DATA.materials.map(m=>{
+            const cautelado = DATA.cautelas.filter(c=>c.materialId===m.id && c.status==='ativa').reduce((s,c)=>s+c.quantidade,0);
+            return `<tr>
+              <td><b>${m.nome}</b></td>
+              <td style="color:var(--text-dim)">${m.categoria || '—'}</td>
+              <td class="mono ${estoqueBaixo(m)?'qty-low':'qty-ok'}">${m.quantidade} ${m.unidade}</td>
+              <td class="mono" style="color:var(--text-dim)">${cautelado} ${m.unidade}</td>
+              <td class="mono" style="color:var(--text-faint)">${m.quantidadeMinima}</td>
+              <td>${estoqueBaixo(m) ? '<span class="pill pill-red">Baixo</span>' : '<span class="pill pill-blue">Normal</span>'}</td>
+              <td><button class="btn btn-ghost btn-sm" data-del-mat="${m.id}">Remover</button></td>
+            </tr>`;
+          }).join('') : `<tr class="empty-row"><td colspan="7">Nenhum material cadastrado. Clique em "Novo material" para começar.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function formNovoMaterial(){
+  return `
+    <div class="modal-head"><h3>Novo material</h3><button class="modal-close" id="modal-close">×</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field" style="grid-column:1/-1"><label>Nome do material</label><input id="f-nome" placeholder="Ex.: Capacete de segurança"></div>
+        <div class="field"><label>Categoria</label><input id="f-categoria" placeholder="Ex.: EPI, Ferramenta..."></div>
+        <div class="field"><label>Unidade</label><input id="f-unidade" placeholder="un, cx, kg..." value="un"></div>
+        <div class="field"><label>Quantidade inicial</label><input id="f-qtd" type="number" min="0" value="0"></div>
+        <div class="field"><label>Estoque mínimo</label><input id="f-min" type="number" min="0" value="0"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="modal-cancel">Cancelar</button>
+      <button class="btn btn-blue" id="modal-salvar-material">Salvar material</button>
+    </div>
+  `;
+}
+
+/* ==================== PÁGINA: MOVIMENTAÇÃO ==================== */
+let movTipo = 'entrada';
+function movimentacao(){
+  return `
+    <div class="page-head">
+      <div><h1>Entrada e saída de material</h1><p>Registre a movimentação de itens do estoque geral.</p></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-body">
+        <div class="seg" id="seg-tipo" style="margin-bottom:18px;">
+          <button class="${movTipo==='entrada'?'on':''}" data-tipo="entrada">↓ Entrada</button>
+          <button class="${movTipo==='saida'?'on':''}" data-tipo="saida">↑ Saída</button>
+        </div>
+        <div class="form-grid">
+          <div class="field" style="grid-column:1/-1">
+            <label>Material</label>
+            <select id="mv-material">
+              <option value="">Selecione um material</option>
+              ${DATA.materials.map(m=>`<option value="${m.id}">${m.nome} — disponível: ${m.quantidade} ${m.unidade}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field"><label>Quantidade</label><input id="mv-qtd" type="number" min="1" value="1"></div>
+          <div class="field"><label>Responsável</label><input id="mv-resp" placeholder="Nome de quem registra"></div>
+          <div class="field" style="grid-column:1/-1"><label>Motivo / observação</label><input id="mv-motivo" placeholder="Ex.: Compra, uso interno, perda..."></div>
+        </div>
+      </div>
+      <div class="modal-foot" style="border-top:1px solid var(--border-soft);">
+        <button class="btn ${movTipo==='entrada'?'btn-blue':'btn-red'}" id="btn-registrar-mov">Registrar ${movTipo==='entrada'?'entrada':'saída'}</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Histórico de movimentações</h2></div>
+      <table>
+        <thead><tr><th>Data</th><th>Material</th><th>Tipo</th><th>Qtd.</th><th>Responsável</th><th>Motivo</th></tr></thead>
+        <tbody>
+          ${DATA.movimentacoes.length ? [...DATA.movimentacoes].reverse().map(mv=>{
+            const m = materialById(mv.materialId);
+            return `<tr>
+              <td class="mono" style="color:var(--text-dim)">${fmtDate(mv.data)}</td>
+              <td>${m ? m.nome : '(removido)'}</td>
+              <td>${mv.tipo==='entrada' ? '<span class="pill pill-blue">Entrada</span>' : '<span class="pill pill-red">Saída</span>'}</td>
+              <td class="mono">${mv.quantidade}</td>
+              <td>${mv.responsavel || '—'}</td>
+              <td style="color:var(--text-dim)">${mv.motivo || '—'}</td>
+            </tr>`;
+          }).join('') : `<tr class="empty-row"><td colspan="6">Nenhuma movimentação registrada.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ==================== PÁGINA: CAUTELA ==================== */
+function cautela(){
+  return `
+    <div class="page-head">
+      <div><h1>Cautelar item</h1><p>Registre a entrega de um material sob responsabilidade de alguém e gere o termo para assinatura.</p></div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-body">
+        <div class="form-grid">
+          <div class="field" style="grid-column:1/-1">
+            <label>Material</label>
+            <select id="ct-material">
+              <option value="">Selecione um material</option>
+              ${DATA.materials.map(m=>`<option value="${m.id}">${m.nome} — disponível: ${m.quantidade} ${m.unidade}</option>`).join('')}
+            </select>
+          </div>
+          <div class="field"><label>Quantidade</label><input id="ct-qtd" type="number" min="1" value="1"></div>
+          <div class="field"><label>Previsão de devolução</label><input id="ct-prev" type="date"></div>
+          <div class="field" style="grid-column:1/-1"><label>Nome completo do responsável</label><input id="ct-nome" placeholder="Quem vai receber o item"></div>
+          <div class="field"><label>Matrícula / CPF</label><input id="ct-mat" placeholder="Identificação"></div>
+          <div class="field"><label>Setor / cargo</label><input id="ct-setor" placeholder="Ex.: Almoxarifado, Manutenção..."></div>
+          <div class="field" style="grid-column:1/-1"><label>Observações</label><input id="ct-obs" placeholder="Condição do item, finalidade de uso, etc."></div>
+        </div>
+      </div>
+      <div class="modal-foot" style="border-top:1px solid var(--border-soft);">
+        <button class="btn btn-red" id="btn-registrar-cautela">Cautelar e gerar termo</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Cautelas ativas</h2></div>
+      <table>
+        <thead><tr><th>Documento</th><th>Material</th><th>Qtd.</th><th>Portador</th><th>Data</th><th></th></tr></thead>
+        <tbody>
+          ${cautelasAtivas().length ? cautelasAtivas().slice().reverse().map(c=>{
+            const m = materialById(c.materialId);
+            return `<tr>
+              <td class="mono">${c.numero}</td>
+              <td>${m ? m.nome : '(removido)'}</td>
+              <td class="mono">${c.quantidade}</td>
+              <td>${c.nome}</td>
+              <td class="mono" style="color:var(--text-dim)">${fmtDate(c.dataCautela)}</td>
+              <td><button class="btn btn-ghost btn-sm" data-ver-termo="${c.id}">Ver termo</button></td>
+            </tr>`;
+          }).join('') : `<tr class="empty-row"><td colspan="6">Nenhuma cautela ativa.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ==================== PÁGINA: DESCAUTELA ==================== */
+function descautela(){
+  return `
+    <div class="page-head">
+      <div><h1>Descautelar item</h1><p>Confirme a devolução de um material que estava sob cautela.</p></div>
+    </div>
+
+    <div class="panel">
+      <table>
+        <thead><tr><th>Documento</th><th>Material</th><th>Qtd.</th><th>Portador</th><th>Setor</th><th>Cautelado em</th><th>Previsão</th><th></th></tr></thead>
+        <tbody>
+          ${cautelasAtivas().length ? cautelasAtivas().slice().reverse().map(c=>{
+            const m = materialById(c.materialId);
+            const atrasada = c.previsaoDevolucao && new Date(c.previsaoDevolucao) < new Date();
+            return `<tr>
+              <td class="mono">${c.numero}</td>
+              <td>${m ? m.nome : '(removido)'}</td>
+              <td class="mono">${c.quantidade}</td>
+              <td>${c.nome}</td>
+              <td style="color:var(--text-dim)">${c.setor || '—'}</td>
+              <td class="mono" style="color:var(--text-dim)">${fmtDate(c.dataCautela)}</td>
+              <td>${c.previsaoDevolucao ? `<span class="pill ${atrasada?'pill-red':'pill-gray'}">${new Date(c.previsaoDevolucao).toLocaleDateString('pt-BR')}</span>` : '—'}</td>
+              <td><button class="btn btn-blue btn-sm" data-descautelar="${c.id}">Confirmar devolução</button></td>
+            </tr>`;
+          }).join('') : `<tr class="empty-row"><td colspan="8">Nenhum item pendente de devolução.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head"><h2>Devoluções recentes</h2></div>
+      <table>
+        <thead><tr><th>Documento</th><th>Material</th><th>Qtd.</th><th>Portador</th><th>Devolvido em</th></tr></thead>
+        <tbody>
+          ${DATA.cautelas.filter(c=>c.status==='devolvida').length ? DATA.cautelas.filter(c=>c.status==='devolvida').slice().reverse().slice(0,8).map(c=>{
+            const m = materialById(c.materialId);
+            return `<tr>
+              <td class="mono">${c.numero}</td>
+              <td>${m ? m.nome : '(removido)'}</td>
+              <td class="mono">${c.quantidade}</td>
+              <td>${c.nome}</td>
+              <td class="mono" style="color:var(--text-dim)">${fmtDate(c.dataDevolucao)}</td>
+            </tr>`;
+          }).join('') : `<tr class="empty-row"><td colspan="5">Nenhuma devolução registrada ainda.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ==================== PÁGINA: HISTÓRICO ==================== */
+function historico(){
+  const eventos = [
+    ...DATA.movimentacoes.map(mv=>({tipo: mv.tipo, data:mv.data, mat:materialById(mv.materialId), qtd:mv.quantidade, quem:mv.responsavel, extra:mv.motivo})),
+    ...DATA.cautelas.map(c=>({tipo:'cautela', data:c.dataCautela, mat:materialById(c.materialId), qtd:c.quantidade, quem:c.nome, extra:c.numero})),
+    ...DATA.cautelas.filter(c=>c.dataDevolucao).map(c=>({tipo:'descautela', data:c.dataDevolucao, mat:materialById(c.materialId), qtd:c.quantidade, quem:c.nome, extra:c.numero})),
+  ].sort((a,b)=> new Date(b.data) - new Date(a.data));
+
+  const badge = { entrada:'<span class="pill pill-blue">Entrada</span>', saida:'<span class="pill pill-red">Saída</span>',
+    cautela:'<span class="pill pill-amber">Cautela</span>', descautela:'<span class="pill pill-blue">Descautela</span>' };
+
+  return `
+    <div class="page-head">
+      <div><h1>Histórico geral</h1><p>Todos os eventos de estoque e cautela, do mais recente para o mais antigo.</p></div>
+    </div>
+    <div class="panel">
+      <table>
+        <thead><tr><th>Data</th><th>Evento</th><th>Material</th><th>Qtd.</th><th>Pessoa / Responsável</th><th>Ref.</th></tr></thead>
+        <tbody>
+          ${eventos.length ? eventos.map(e=>`
+            <tr>
+              <td class="mono" style="color:var(--text-dim)">${fmtDate(e.data)}</td>
+              <td>${badge[e.tipo]}</td>
+              <td>${e.mat ? e.mat.nome : '(removido)'}</td>
+              <td class="mono">${e.qtd}</td>
+              <td>${e.quem || '—'}</td>
+              <td style="color:var(--text-dim)">${e.extra || '—'}</td>
+            </tr>`).join('') : `<tr class="empty-row"><td colspan="6">Nenhum evento registrado ainda.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+/* ==================== TERMO DE CAUTELA ==================== */
+function gerarTermoHTML(c){
+  const m = materialById(c.materialId);
+  return `
+    <div class="termo">
+      <div class="termo-head">
+        <div class="org">SIS<span>CAT</span> // Sistema de Controle de Estoque e Cautela</div>
+        <div class="doc-no">Documento nº<br><b style="font-size:13px;color:#111">${c.numero}</b></div>
+      </div>
+      <div class="termo-title">TERMO DE CAUTELA DE MATERIAL</div>
+
+      <div class="termo-sec">
+        <div class="sec-label">Material cautelado</div>
+        <div class="termo-row">
+          <div><b>Item</b>${m ? m.nome : '—'}</div>
+          <div><b>Categoria</b>${m && m.categoria ? m.categoria : '—'}</div>
+          <div><b>Quantidade</b>${c.quantidade} ${m ? m.unidade : ''}</div>
+        </div>
+      </div>
+
+      <div class="termo-sec">
+        <div class="sec-label">Dados do responsável</div>
+        <div class="termo-row">
+          <div><b>Nome completo</b>${c.nome}</div>
+          <div><b>Matrícula / CPF</b>${c.matricula || '—'}</div>
+          <div><b>Setor / cargo</b>${c.setor || '—'}</div>
+        </div>
+      </div>
+
+      <div class="termo-sec">
+        <div class="sec-label">Datas</div>
+        <div class="termo-row">
+          <div><b>Data da cautela</b>${new Date(c.dataCautela).toLocaleDateString('pt-BR')}</div>
+          <div><b>Previsão de devolução</b>${c.previsaoDevolucao ? new Date(c.previsaoDevolucao).toLocaleDateString('pt-BR') : 'Não definida'}</div>
+        </div>
+      </div>
+
+      ${c.observacoes ? `<div class="termo-sec"><div class="sec-label">Observações</div><div class="termo-row"><div style="min-width:100%">${c.observacoes}</div></div></div>` : ''}
+
+      <div class="termo-clause">
+        Pelo presente termo, o responsável acima identificado declara ter recebido o material descrito, em perfeitas
+        condições de uso, assumindo integral responsabilidade pela sua guarda, conservação e devolução na data prevista
+        ou mediante solicitação da administração do estoque. Eventuais danos, extravios ou avarias decorrentes de mau
+        uso serão de responsabilidade do cautelante.
+      </div>
+
+      <div class="sign-area">
+        <div class="sign-box">
+          <div class="sign-line"><div class="who">${c.nome}</div><div class="role">Responsável / Cautelante</div></div>
+        </div>
+        <div class="sign-box">
+          <div class="sign-line"><div class="who">&nbsp;</div><div class="role">Responsável pelo estoque</div></div>
+        </div>
+      </div>
+
+      <div class="termo-foot">Documento gerado eletronicamente pelo SISCAT em ${new Date().toLocaleString('pt-BR')}.</div>
+    </div>
+  `;
+}
+
+function abrirTermo(c){
+  document.getElementById('termo-print').innerHTML = gerarTermoHTML(c);
+  const overlay = document.getElementById('overlay');
+  document.getElementById('modal-content').innerHTML = `
+    <div class="modal-head"><h3>Termo de cautela — ${c.numero}</h3><button class="modal-close" id="modal-close">×</button></div>
+    <div class="modal-body" style="background:#0d1119;">
+      ${gerarTermoHTML(c)}
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" id="modal-cancel">Fechar</button>
+      <button class="btn btn-blue" id="btn-imprimir">Imprimir / Salvar PDF</button>
+    </div>
+  `;
+  overlay.classList.add('show');
+  document.getElementById('modal-close').onclick = fecharModal;
+  document.getElementById('modal-cancel').onclick = fecharModal;
+  document.getElementById('btn-imprimir').onclick = ()=> window.print();
+}
+
+function fecharModal(){ document.getElementById('overlay').classList.remove('show'); }
+
+/* ==================== WIRING DE EVENTOS POR PÁGINA ==================== */
+function wirePage(page){
+  if(page==='estoque'){
+    document.getElementById('btn-novo-material').onclick = ()=>{
+      document.getElementById('modal-content').innerHTML = formNovoMaterial();
+      document.getElementById('overlay').classList.add('show');
+      document.getElementById('modal-close').onclick = fecharModal;
+      document.getElementById('modal-cancel').onclick = fecharModal;
+      document.getElementById('modal-salvar-material').onclick = async ()=>{
+        const nome = document.getElementById('f-nome').value.trim();
+        if(!nome){ showToast('Informe o nome do material.', true); return; }
+        DATA.materials.push({
+          id: uid('mat'),
+          nome,
+          categoria: document.getElementById('f-categoria').value.trim(),
+          unidade: document.getElementById('f-unidade').value.trim() || 'un',
+          quantidade: Number(document.getElementById('f-qtd').value) || 0,
+          quantidadeMinima: Number(document.getElementById('f-min').value) || 0,
+        });
+        await saveData({ tipo: 'material_criado', payload: { nome } });
+        fecharModal();
+        showToast('Material cadastrado.');
+        render();
+      };
+    };
+    document.querySelectorAll('[data-del-mat]').forEach(btn=>{
+      btn.onclick = async ()=>{
+        const id = btn.dataset.delMat;
+        if(DATA.cautelas.some(c=>c.materialId===id && c.status==='ativa')){
+          showToast('Não é possível remover: há cautelas ativas para este item.', true); return;
+        }
+        DATA.materials = DATA.materials.filter(m=>m.id!==id);
+        await saveData({ tipo: 'material_removido', payload: { id } });
+        showToast('Material removido.');
+        render();
+      };
+    });
+  }
+
+  if(page==='movimentacao'){
+    document.querySelectorAll('#seg-tipo button').forEach(b=>{
+      b.onclick = ()=>{ movTipo = b.dataset.tipo; render(); };
+    });
+    document.getElementById('btn-registrar-mov').onclick = async ()=>{
+      const matId = document.getElementById('mv-material').value;
+      const qtd = Number(document.getElementById('mv-qtd').value);
+      if(!matId){ showToast('Selecione um material.', true); return; }
+      if(!qtd || qtd<=0){ showToast('Informe uma quantidade válida.', true); return; }
+      const m = materialById(matId);
+      if(movTipo==='saida' && qtd > m.quantidade){ showToast('Quantidade maior que o disponível em estoque.', true); return; }
+
+      m.quantidade += (movTipo==='entrada' ? qtd : -qtd);
+      DATA.movimentacoes.push({
+        id: uid('mv'), materialId: matId, tipo: movTipo, quantidade: qtd,
+        data: todayISO(), responsavel: document.getElementById('mv-resp').value.trim(),
+        motivo: document.getElementById('mv-motivo').value.trim(),
+      });
+      await saveData({ tipo: movTipo, payload: { materialId: matId, quantidade: qtd } });
+      showToast(movTipo==='entrada' ? 'Entrada registrada.' : 'Saída registrada.');
+      render();
+    };
+  }
+
+  if(page==='cautela'){
+    document.getElementById('btn-registrar-cautela').onclick = async ()=>{
+      const matId = document.getElementById('ct-material').value;
+      const qtd = Number(document.getElementById('ct-qtd').value);
+      const nome = document.getElementById('ct-nome').value.trim();
+      if(!matId){ showToast('Selecione um material.', true); return; }
+      if(!qtd || qtd<=0){ showToast('Informe uma quantidade válida.', true); return; }
+      if(!nome){ showToast('Informe o nome do responsável.', true); return; }
+      const m = materialById(matId);
+      if(qtd > m.quantidade){ showToast('Quantidade maior que o disponível em estoque.', true); return; }
+
+      DATA.seq.cau += 1;
+      const numero = 'CAU-' + String(DATA.seq.cau).padStart(4,'0');
+      const c = {
+        id: uid('cau'), numero, materialId: matId, quantidade: qtd,
+        nome, matricula: document.getElementById('ct-mat').value.trim(),
+        setor: document.getElementById('ct-setor').value.trim(),
+        observacoes: document.getElementById('ct-obs').value.trim(),
+        dataCautela: todayISO(),
+        previsaoDevolucao: document.getElementById('ct-prev').value || null,
+        dataDevolucao: null,
+        status: 'ativa',
+      };
+      m.quantidade -= qtd;
+      DATA.cautelas.push(c);
+      await saveData({ tipo: 'cautela', payload: { numero, materialId: matId, quantidade: qtd, nome } });
+      showToast('Cautela registrada. Abrindo termo...');
+      render();
+      abrirTermo(c);
+    };
+    document.querySelectorAll('[data-ver-termo]').forEach(btn=>{
+      btn.onclick = ()=>{
+        const c = DATA.cautelas.find(x=>x.id===btn.dataset.verTermo);
+        if(c) abrirTermo(c);
+      };
+    });
+  }
+
+  if(page==='descautela'){
+    document.querySelectorAll('[data-descautelar]').forEach(btn=>{
+      btn.onclick = async ()=>{
+        const c = DATA.cautelas.find(x=>x.id===btn.dataset.descautelar);
+        if(!c) return;
+        const m = materialById(c.materialId);
+        if(m) m.quantidade += c.quantidade;
+        c.status = 'devolvida';
+        c.dataDevolucao = todayISO();
+        await saveData({ tipo: 'descautela', payload: { numero: c.numero, materialId: c.materialId, quantidade: c.quantidade, nome: c.nome } });
+        showToast('Devolução confirmada. Item de volta ao estoque.');
+        render();
+      };
+    });
+  }
+}
+
+loadData();
+</script>
+</body>
+</html>
