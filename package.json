@@ -1,0 +1,13 @@
+{
+  "name": "siscat",
+  "version": "1.0.0",
+  "description": "SISCAT - Controle de Estoque e Cautela, com persistência em banco de dados SQLite",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "better-sqlite3": "^11.3.0"
+  }
+}
